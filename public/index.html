@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Humble Steam Redeemer</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <h1>Humble Steam Redeemer</h1>
+      </div>
+      <div class="topbar-actions">
+        <button id="toggleLoginBtn" class="btn btn-ghost btn-sm" type="button">Hide / Show Logins</button>
+        <a class="btn btn-ghost btn-sm" href="/api/export/csv">Download CSV</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Login Section -->
+    <section id="loginSection" class="login-grid">
+      <!-- Humble Bundle Login Card -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Humble Bundle</h2>
+            <p class="muted" id="humbleSubtitle">Optional if reusing a saved session or export.</p>
+            <p class="muted" id="humbleLastUpdated">Last updated: never</p>
+          </div>
+          <span id="humbleBadge" class="badge badge-muted">Not checked</span>
+        </div>
+
+        <form id="humbleLoginForm" class="stack">
+          <div class="row-2">
+            <label class="field">
+              <span>Email <small>(optional)</small></span>
+              <input id="humbleEmail" type="email" placeholder="you@example.com" autocomplete="username" />
+            </label>
+            <label class="field">
+              <span>Password <small>(optional)</small></span>
+              <input id="humblePassword" type="password" placeholder="••••••••" autocomplete="current-password" />
+            </label>
+          </div>
+          <div class="btn-row">
+            <button type="submit" class="btn btn-primary" id="humbleLoginBtn">Sign In (Headless)</button>
+            <button type="button" class="btn btn-secondary" id="humbleExportBtn">Export / Refresh Games</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="humbleCheckBtn">Check Session</button>
+            <button type="button" class="btn btn-ghost btn-sm hidden" id="humbleLogoutBtn">Sign Out</button>
+          </div>
+        </form>
+
+        <form id="humbleCodeForm" class="stack hidden sub-box">
+          <label class="field">
+            <span>Humble Guard / Verification Code</span>
+            <div class="inline-form">
+              <input id="humbleCode" type="text" placeholder="Enter code from email" />
+              <button type="submit" class="btn btn-primary">Submit Code</button>
+            </div>
+          </label>
+        </form>
+
+        <details class="cookie-details">
+          <summary>Or paste <code>ory_session</code> cookie (for Google SSO)</summary>
+          <form id="humbleCookieForm" class="inline-form mt-sm">
+            <input id="humbleCookie" type="text" placeholder="ory_session_...=..." />
+            <button type="submit" class="btn btn-secondary btn-sm">Save Cookie</button>
+          </form>
+        </details>
+      </div>
+
+      <!-- Steam Login Card -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Steam Account</h2>
+            <p class="muted" id="steamSubtitle">Required for ownership check &amp; key redemption.</p>
+            <p class="muted" id="steamLastUpdated">Last updated: never</p>
+          </div>
+          <span id="steamBadge" class="badge badge-muted">Not signed in</span>
+        </div>
+
+        <div class="steam-auth-layout">
+          <div class="stack flex-1">
+            <form id="steamLoginForm" class="stack">
+              <div class="row-2">
+                <label class="field">
+                  <span>Steam Username</span>
+                  <input id="steamUsername" type="text" placeholder="username" autocomplete="username" />
+                </label>
+                <label class="field">
+                  <span>Password</span>
+                  <input id="steamPassword" type="password" placeholder="••••••••" autocomplete="current-password" />
+                </label>
+              </div>
+              <div class="btn-row">
+                <button type="submit" class="btn btn-primary">Sign In with Password</button>
+                <button type="button" class="btn btn-secondary" id="steamQrBtn">Sign In with QR</button>
+                <button type="button" class="btn btn-secondary" id="steamRefreshBtn">Update Steam Games</button>
+                <button type="button" class="btn btn-ghost btn-sm hidden" id="steamLogoutBtn">Sign Out</button>
+              </div>
+            </form>
+
+            <form id="steamCodeForm" class="stack hidden sub-box">
+              <label class="field">
+                <span id="steamCodeLabel">Steam Guard / 2FA Code</span>
+                <div class="inline-form">
+                  <input id="steamCode" type="text" placeholder="5-char code" />
+                  <button type="submit" class="btn btn-primary">Verify</button>
+                </div>
+              </label>
+            </form>
+
+            <form id="steamApiKeyForm" class="inline-form mt-sm">
+              <input id="steamApiKey" type="password" placeholder="Optional Steam Web API Key (for full DLC matching)" />
+              <button type="submit" class="btn btn-secondary btn-sm">Save &amp; Check Owned</button>
+            </form>
+          </div>
+
+          <div id="steamQrBox" class="qr-box hidden">
+            <img id="steamQrImg" alt="Steam QR Login" />
+            <small class="muted">Scan with Steam Mobile App</small>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Job Modal -->
+    <div id="jobPanel" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <section class="card modal-card job-panel">
+        <div class="job-header">
+          <strong id="jobMessage">Working…</strong>
+          <div class="btn-row">
+            <span id="jobCounter" class="muted"></span>
+            <button id="closeJobModalBtn" class="btn btn-ghost btn-sm" type="button">Close</button>
+          </div>
+        </div>
+        <div class="progress-track">
+          <div id="jobProgressBar" class="progress-fill" style="width: 0%"></div>
+        </div>
+        <pre id="jobLogs" class="job-logs"></pre>
+      </section>
+    </div>
+
+    <!-- Stats + Redeem Options + Search -->
+    <section class="card toolbar-card">
+      <div class="stats-row" id="statsRow">
+        <span class="stat-chip">Total: <strong id="statTotal">0</strong></span>
+        <span class="stat-chip">Steam: <strong id="statSteam">0</strong></span>
+        <span class="stat-chip stat-green">Unowned: <strong id="statUnowned">0</strong></span>
+        <span class="stat-chip stat-cyan">Revealed: <strong id="statRevealed">0</strong></span>
+        <span class="stat-chip stat-purple">Unrevealed: <strong id="statUnrevealed">0</strong></span>
+        <span class="stat-chip">Redeemed: <strong id="statRedeemed">0</strong></span>
+        <span class="muted ml-auto" id="exportMeta"></span>
+      </div>
+
+      <div class="filter-bar">
+        <div class="multi-filter" data-filter="platform">
+          <button type="button" class="multi-filter-btn">
+            <span class="multi-filter-label">Platform:</span>
+            <span class="multi-filter-summary">All</span>
+            <span class="multi-filter-caret">▾</span>
+          </button>
+          <div class="multi-filter-menu hidden">
+            <label class="multi-filter-option"><input type="checkbox" value="steam" /> Steam</label>
+            <label class="multi-filter-option"><input type="checkbox" value="epic" /> Epic</label>
+            <label class="multi-filter-option"><input type="checkbox" value="epic_keyless" /> Epic (keyless)</label>
+            <label class="multi-filter-option"><input type="checkbox" value="gog" /> GOG</label>
+            <label class="multi-filter-option"><input type="checkbox" value="origin" /> Origin / EA</label>
+            <label class="multi-filter-option"><input type="checkbox" value="uplay" /> Ubisoft Connect</label>
+            <label class="multi-filter-option"><input type="checkbox" value="blizzard" /> Battle.net</label>
+            <label class="multi-filter-option"><input type="checkbox" value="blizzard_keyless" /> Battle.net (keyless)</label>
+            <label class="multi-filter-option"><input type="checkbox" value="generic" /> Generic</label>
+            <label class="multi-filter-option"><input type="checkbox" value="external_key" /> External Key</label>
+            <label class="multi-filter-option"><input type="checkbox" value="bethesda" /> Bethesda</label>
+          </div>
+        </div>
+
+        <div class="multi-filter" data-filter="keyStatus">
+          <button type="button" class="multi-filter-btn">
+            <span class="multi-filter-label">Key Status:</span>
+            <span class="multi-filter-summary">All</span>
+            <span class="multi-filter-caret">▾</span>
+          </button>
+          <div class="multi-filter-menu hidden">
+            <label class="multi-filter-option"><input type="checkbox" value="unrevealed" /> Unrevealed</label>
+            <label class="multi-filter-option"><input type="checkbox" value="revealed" /> Revealed</label>
+            <label class="multi-filter-option"><input type="checkbox" value="expired" /> Expired</label>
+            <label class="multi-filter-option"><input type="checkbox" value="gifted" /> Gifted</label>
+            <label class="multi-filter-option"><input type="checkbox" value="out_of_stock" /> Out of stock</label>
+            <label class="multi-filter-option"><input type="checkbox" value="unavailable" /> Unavailable</label>
+          </div>
+        </div>
+
+        <div class="multi-filter" data-filter="ownership">
+          <button type="button" class="multi-filter-btn">
+            <span class="multi-filter-label">Steam Ownership:</span>
+            <span class="multi-filter-summary">All</span>
+            <span class="multi-filter-caret">▾</span>
+          </button>
+          <div class="multi-filter-menu hidden">
+            <label class="multi-filter-option"><input type="checkbox" value="unowned" /> Unowned</label>
+            <label class="multi-filter-option"><input type="checkbox" value="owned_exact" /> Owned (exact)</label>
+            <label class="multi-filter-option"><input type="checkbox" value="owned_likely" /> Owned (likely)</label>
+            <label class="multi-filter-option"><input type="checkbox" value="unknown" /> Unknown</label>
+          </div>
+        </div>
+
+        <button id="clearFiltersBtn" class="btn btn-ghost btn-sm" type="button">Clear Filters</button>
+      </div>
+
+      <div class="controls-row">
+        <input id="searchInput" class="search-input" type="search" placeholder="Search games, bundles, platform, or status…" />
+
+        <div class="redeem-controls">
+          <button id="selectAllVisibleBtn" class="btn btn-ghost btn-sm" type="button">Select All</button>
+          <button id="selectVisibleUnownedBtn" class="btn btn-ghost btn-sm" type="button">Select All Unowned</button>
+          <button id="clearSelectionBtn" class="btn btn-ghost btn-sm" type="button">Clear (<span id="selectedCount">0</span>)</button>
+          <button id="expandAllBtn" class="btn btn-ghost btn-sm" type="button">Expand All</button>
+          <button id="collapseAllBtn" class="btn btn-ghost btn-sm" type="button">Collapse All</button>
+        </div>
+      </div>
+
+      <div class="redeem-bar">
+        <div class="redeem-buttons">
+          <button id="redeemSelectedBtn" class="btn btn-primary" type="button" disabled>
+            Redeem Selected (<span id="selectedCountBtn">0</span>)
+          </button>
+
+          <div class="inline-form">
+            <select id="monthSelect" class="select-input"></select>
+            <button id="redeemMonthBtn" class="btn btn-secondary" type="button">Redeem Month</button>
+          </div>
+
+          <button id="redeemAllBtn" class="btn btn-accent" type="button">Redeem All Unowned</button>
+        </div>
+
+        <div class="redeem-toggles">
+          <label class="checkbox-label">
+            <input id="revealToggle" type="checkbox" checked />
+            <span>Reveal unrevealed Humble keys (headless)</span>
+          </label>
+          <label class="checkbox-label">
+            <input id="includeOwnedToggle" type="checkbox" />
+            <span>Include owned</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- Monthly Grouped Game List -->
+    <section id="groupsContainer" class="groups-container">
+      <div class="card empty-state">
+        <p class="muted">Loading games…</p>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

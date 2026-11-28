@@ -1,0 +1,12 @@
+node_modules/
+dist/
+
+# All runtime data lives in /data — ignore the whole folder
+data/
+
+# Legacy locations (before /data consolidation) — keep ignoring in case of old checkouts
+.state/
+config.json
+humble-games.json
+*.csv
+*.log

@@ -1,0 +1,9 @@
+node_modules/
+.git/
+.state/
+data/
+*.csv
+*.log
+humble-games.json
+config.json
+dist/

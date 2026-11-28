@@ -1,0 +1,22 @@
+{
+  "name": "humble-steam-redeem",
+  "version": "3.0.0",
+  "description": "Web GUI + headless Playwright Humble Bundle exporter, Steam ownership checker, and bulk key redeemer",
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.ts",
+    "test": "bun test",
+    "typecheck": "bunx tsc --noEmit"
+  },
+  "dependencies": {
+    "picocolors": "^1.1.1",
+    "playwright": "^1.52.0",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "@types/node": "^22.20.7",
+    "@types/qrcode": "^1.5.5",
+    "typescript": "^5.8.3"
+  }
+}
